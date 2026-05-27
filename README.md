@@ -1,6 +1,6 @@
 # Job Search API v3.0
 
-A standalone Node.js API that aggregates real job listings from **7 major job boards**, similar in shape to JSearch and Adzuna.
+A standalone Node.js API that aggregates real job listings from **7 major job boards**, similar to JSearch and Adzuna.
 
 | Source | Status | Method |
 |--------|--------|--------|
