@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Search API v3.0</title>
+<style>
+  :root {
+    --bg:#0d0f12;--bg2:#161a1f;--bg3:#1d2229;
+    --border:#2a3040;--border2:#3a4458;
+    --text:#e8edf4;--muted:#7a8fa8;--dim:#4a5a70;
+    --blue:#4a9eff;--blue-bg:#0f2a4a;
+    --green:#3ecf6e;--green-bg:#0a2a1a;
+    --amber:#f5a623;--amber-bg:#2a1f08;
+    --red:#ff5a5a;--red-bg:#2a0f0f;
+    --purple:#a78bfa;
+    --font-mono:'SF Mono','Fira Code','Cascadia Code',monospace;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;}
+  body{font-family:var(--font-sans);background:var(--bg);color:var(--text);font-size:13px;display:flex;flex-direction:column;}
+
+  .topnav{height:50px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;}
+  .logo{font-size:14px;font-weight:700;letter-spacing:-0.3px;display:flex;align-items:center;gap:8px;white-space:nowrap;}
+  .logo-icon{width:26px;height:26px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .vtag{font-size:10px;padding:2px 7px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--muted);font-family:var(--font-mono);}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .key-wrap{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 10px;}
+  .key-wrap label{font-size:10px;color:var(--muted);white-space:nowrap;}
+  .key-wrap input{background:none;border:none;color:var(--text);font-family:var(--font-mono);font-size:11px;width:200px;outline:none;}
+  .key-wrap input::placeholder{color:var(--dim);}
+  .nav-link{font-size:11px;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:4px;border:1px solid var(--border);}
+  .nav-link:hover{color:var(--text);border-color:var(--border2);}
+
+  .app{display:flex;flex:1;overflow:hidden;}
+
+  .sidebar{width:235px;min-width:235px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;}
+  .sidebar::-webkit-scrollbar{width:4px;}
+  .sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+  .sb-sec{padding:5px 0;border-bottom:1px solid var(--border);}
+  .sb-sec:last-child{border-bottom:none;}
+  .sb-lbl{font-size:9px;font-weight:700;color:var(--dim);padding:10px 16px 4px;letter-spacing:1px;text-transform:uppercase;}
+  .sb-item{display:flex;align-items:center;gap:8px;padding:7px 16px;cursor:pointer;color:var(--muted);position:relative;}
+  .sb-item:hover{background:var(--bg3);color:var(--text);}
+  .sb-item.active{background:var(--bg3);color:var(--text);}
+  .sb-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blue);border-radius:0 2px 2px 0;}
+  .mb{font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;min-width:30px;text-align:center;}
+  .mb-get{background:#0a2a1a;color:#3ecf6e;border:1px solid #1a4a2a;}
+  .sb-name{font-size:11px;font-family:var(--font-mono);}
+
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+  .ep-bar{height:44px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0;}
+  .ep-method{font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;}
+  .ep-url{font-family:var(--font-mono);font-size:11px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ep-url span{color:var(--text);}
+  .bar-btn{font-size:11px;padding:5px 12px;border-radius:5px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  .bar-btn:hover{color:var(--text);border-color:var(--border2);}
+  .run-btn{background:var(--blue) !important;color:#fff !important;border-color:var(--blue) !important;font-weight:600;cursor:pointer;}
+  .run-btn:hover{background:#3a8eef !important;}
+  .run-btn:disabled{opacity:0.45;cursor:not-allowed !important;}
+
+  .content{flex:1;display:flex;overflow:hidden;}
+
+  .params{width:295px;min-width:295px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:16px;flex-shrink:0;}
+  .params::-webkit-scrollbar{width:4px;}
+  .params::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+  .params h3{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:14px;}
+  .pg{margin-bottom:13px;}
+  .pl{font-size:10px;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:5px;}
+  .pr{font-size:8px;padding:1px 4px;background:var(--red-bg);color:var(--red);border-radius:3px;}
+  .po{font-size:8px;padding:1px 4px;background:var(--bg3);color:var(--dim);border-radius:3px;}
+  .pi{width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg3);color:var(--text);}
+  .pi:focus{outline:none;border-color:var(--blue);}
+  .ps{width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg3);color:var(--text);}
+  .ps:focus{outline:none;border-color:var(--blue);}
+  .src-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;}
+  .src-cb{display:flex;align-items:center;gap:5px;font-size:10px;cursor:pointer;padding:5px 7px;border:1px solid var(--border);border-radius:5px;color:var(--muted);}
+  .src-cb:hover{border-color:var(--border2);color:var(--text);}
+  .src-cb input{width:11px;height:11px;cursor:pointer;accent-color:var(--blue);}
+  .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+  .resp-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+  .resp-tabs{display:flex;padding:0 16px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;}
+  .rtab{font-size:11px;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:5px;}
+  .rtab:hover{color:var(--text);}
+  .rtab.active{color:var(--blue);border-bottom-color:var(--blue);}
+  .resp-body{flex:1;overflow-y:auto;padding:16px;}
+  .resp-body::-webkit-scrollbar{width:6px;}
+  .resp-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+  .status-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .sp{font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;}
+  .sp-200{background:var(--green-bg);color:var(--green);border:1px solid #1a4a2a;}
+  .sp-err{background:var(--red-bg);color:var(--red);border:1px solid #4a1a1a;}
+  .sp-warn{background:var(--amber-bg);color:var(--amber);border:1px solid #3a2a08;}
+  .resp-meta{font-size:10px;color:var(--dim);}
+
+  pre.json{font-family:var(--font-mono);font-size:11px;line-height:1.75;white-space:pre-wrap;word-break:break-all;}
+  .jk{color:#7aa6da;}.js{color:#b5bd68;}.jn{color:#de935f;}.jb{color:#cc6666;}.jnull{color:var(--dim);}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+  .stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;text-align:center;}
+  .stat-n{font-size:22px;font-weight:600;}
+  .stat-l{font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px;}
+
+  .src-status-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+  .src-pill{font-size:10px;padding:4px 9px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);display:flex;align-items:center;gap:6px;}
+  .src-pill.ok{border-color:#1a4a2a;color:var(--green);}
+  .src-pill.err{border-color:#4a1a1a;color:var(--red);}
+  .src-pill.empty{border-color:var(--border);color:var(--muted);}
+  .src-pill .dot{width:6px;height:6px;border-radius:50%;}
+
+  .cards{display:flex;flex-direction:column;gap:8px;}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .card:hover{border-color:var(--border2);}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:7px;}
+  .card-title{font-size:13px;font-weight:500;}
+  .card-title a{color:var(--text);text-decoration:none;}
+  .card-title a:hover{color:var(--blue);}
+  .card-company{font-size:11px;color:var(--muted);margin-top:1px;}
+  .src-badge{font-size:9px;padding:3px 8px;border-radius:10px;white-space:nowrap;font-weight:600;flex-shrink:0;}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;}
+  .tag{font-size:9px;padding:2px 7px;border-radius:3px;background:var(--bg3);color:var(--muted);border:1px solid var(--border);}
+  .tag-green{background:var(--green-bg);color:var(--green);border-color:#1a4a2a;}
+  .tag-blue{background:var(--blue-bg);color:var(--blue);border-color:#1a3a6a;}
+  .tag-amber{background:var(--amber-bg);color:var(--amber);border-color:#3a2a08;}
+  .snippet{font-size:11px;color:var(--dim);margin-top:7px;line-height:1.5;}
+
+  .schema-section{margin-bottom:20px;}
+  .schema-section h4{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .schema-row{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #1a2030;align-items:flex-start;}
+  .schema-row:last-child{border-bottom:none;}
+  .sn{font-family:var(--font-mono);font-size:11px;color:var(--blue);min-width:160px;}
+  .st{font-size:9px;padding:1px 5px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--dim);min-width:52px;text-align:center;font-family:var(--font-mono);}
+  .sd{font-size:11px;color:var(--muted);flex:1;}
+
+  .code-section{margin-bottom:18px;}
+  .code-section h4{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:8px;}
+  .code-block{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;font-family:var(--font-mono);font-size:11px;line-height:1.7;overflow-x:auto;position:relative;white-space:pre;}
+  .copy-btn{position:absolute;top:8px;right:8px;font-size:10px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;}
+  .copy-btn:hover{color:var(--text);}
+  .ck{color:#cc6666;}.cs{color:#b5bd68;}.cc{color:var(--dim);}.cf{color:#81a2be;}
+
+  .empty{text-align:center;padding:60px 20px;}
+  .empty-icon{font-size:36px;margin-bottom:12px;color:var(--dim);}
+  .empty-title{font-size:14px;font-weight:500;color:var(--muted);margin-bottom:5px;}
+  .empty-sub{font-size:11px;color:var(--dim);max-width:480px;margin:0 auto;line-height:1.5;}
+  .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:14px;}
+  .dots{display:flex;gap:6px;}
+  .d{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:bop 1.2s infinite;}
+  .d:nth-child(2){animation-delay:0.2s;}
+  .d:nth-child(3){animation-delay:0.4s;}
+  @keyframes bop{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-8px);}}
+  .loading-msg{font-size:11px;color:var(--dim);}
+
+  .err-box{background:var(--red-bg);border:1px solid #5a2020;border-radius:8px;padding:16px 18px;max-width:520px;}
+  .err-title{font-size:13px;font-weight:600;color:var(--red);margin-bottom:6px;}
+  .err-msg{font-size:11px;color:#cc8888;line-height:1.6;font-family:var(--font-mono);}
+  .err-hint{font-size:11px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid #4a1a1a;line-height:1.6;}
+
+  .tab-count{font-size:9px;padding:1px 5px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--dim);}
+  .rtab.active .tab-count{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Job Search API
+  </div>
+  <span class="vtag">v3.0.0</span>
+  <div class="nav-right">
+    <div class="key-wrap">
+      <label for="apikey">🔑 API Key</label>
+      <input id="apikey" type="password" placeholder="optional — set if server requires one" autocomplete="off">
+    </div>
+    <a class="nav-link" href="/health" target="_blank">Health ↗</a>
+    <a class="nav-link" href="/v1/schema" target="_blank">Schema ↗</a>
+    <a class="nav-link" href="/v1/sources" target="_blank">Sources ↗</a>
+  </div>
+</nav>
+
+<div class="app">
+  <nav class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-lbl">Aggregated Search</div>
+      <div class="sb-item active" onclick="switchEp(this,'search')"><span class="mb mb-get">GET</span><span class="sb-name">/v1/search</span></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Single Source</div>
+      <div class="sb-item" onclick="switchEp(this,'linkedin')"><span class="mb mb-get">GET</span><span class="sb-name">/search/linkedin</span></div>
+      <div class="sb-item" onclick="switchEp(this,'indeed')"><span class="mb mb-get">GET</span><span class="sb-name">/search/indeed</span></div>
+      <div class="sb-item" onclick="switchEp(this,'glassdoor')"><span class="mb mb-get">GET</span><span class="sb-name">/search/glassdoor</span></div>
+      <div class="sb-item" onclick="switchEp(this,'dice')"><span class="mb mb-get">GET</span><span class="sb-name">/search/dice</span></div>
+      <div class="sb-item" onclick="switchEp(this,'monster')"><span class="mb mb-get">GET</span><span class="sb-name">/search/monster</span></div>
+      <div class="sb-item" onclick="switchEp(this,'simplyhired')"><span class="mb mb-get">GET</span><span class="sb-name">/search/simplyhired</span></div>
+      <div class="sb-item" onclick="switchEp(this,'ziprecruiter')"><span class="mb mb-get">GET</span><span class="sb-name">/search/ziprecruiter</span></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Metadata</div>
+      <div class="sb-item" onclick="switchEp(this,'sources')"><span class="mb mb-get">GET</span><span class="sb-name">/v1/sources</span></div>
+      <div class="sb-item" onclick="switchEp(this,'schema')"><span class="mb mb-get">GET</span><span class="sb-name">/v1/schema</span></div>
+      <div class="sb-item" onclick="switchEp(this,'health')"><span class="mb mb-get">GET</span><span class="sb-name">/health</span></div>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="ep-bar">
+      <span class="ep-method mb mb-get">GET</span>
+      <span class="ep-url"><span id="ep-host"></span><span id="ep-path">/v1/search</span></span>
+      <button class="bar-btn" onclick="switchTab('code')">⌥ Code</button>
+      <button class="bar-btn" onclick="copyUrl()" id="copy-url-btn">⎘ Copy URL</button>
+      <button class="bar-btn run-btn" id="run-btn" onclick="doRun()">▶ Send Request</button>
+    </div>
+
+    <div class="content">
+      <div class="params">
+        <h3>Parameters</h3>
+
+        <div id="p-search">
+          <div class="pg"><div class="pl">q <span class="pr">required</span></div><input class="pi" id="q" value="software engineer" placeholder="Job title or keywords"></div>
+          <div class="pg"><div class="pl">location <span class="po">optional</span></div><input class="pi" id="location" value="Remote" placeholder="City, State, or remote"></div>
+          <div class="pg"><div class="pl">remote <span class="po">optional</span></div>
+            <select class="ps" id="remote_filter">
+              <option value="">Any</option><option value="true">Remote only</option>
+            </select>
+          </div>
+          <div class="pg">
+            <div class="pl">sources <span class="po">optional</span></div>
+            <div class="src-grid">
+              <label class="src-cb"><input type="checkbox" checked value="linkedin"><span class="dot" style="background:#0A66C2"></span>LinkedIn</label>
+              <label class="src-cb"><input type="checkbox" checked value="indeed"><span class="dot" style="background:#2164F3"></span>Indeed</label>
+              <label class="src-cb"><input type="checkbox" checked value="glassdoor"><span class="dot" style="background:#0CAA41"></span>Glassdoor</label>
+              <label class="src-cb"><input type="checkbox" checked value="dice"><span class="dot" style="background:#EB3B3B"></span>Dice</label>
+              <label class="src-cb"><input type="checkbox" checked value="monster"><span class="dot" style="background:#6836F5"></span>Monster</label>
+              <label class="src-cb"><input type="checkbox" checked value="simplyhired"><span class="dot" style="background:#FF6600"></span>SimplyHired</label>
+              <label class="src-cb"><input type="checkbox" checked value="ziprecruiter"><span class="dot" style="background:#4B9D4B"></span>ZipRecruiter</label>
+            </div>
+          </div>
+          <div class="pg">
+            <div class="pl">salary range (USD/year) <span class="po">optional</span></div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select class="ps" id="salary_preset" style="flex:1;font-size:11px;" onchange="applySalaryPreset()">
+                <option value="">Any</option>
+                <option value="0,60000">Up to $60k</option>
+                <option value="60000,100000">$60k – $100k</option>
+                <option value="100000,150000">$100k – $150k</option>
+                <option value="150000,200000">$150k – $200k</option>
+                <option value="200000,">$200k+</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </div>
+            <div id="salary_custom" style="display:none;gap:6px;align-items:center;margin-top:6px;">
+              <input class="pi" id="salary_min" type="number" min="0" step="1000" placeholder="min" style="flex:1;">
+              <span style="font-size:10px;color:var(--dim);">–</span>
+              <input class="pi" id="salary_max" type="number" min="0" step="1000" placeholder="max" style="flex:1;">
+            </div>
+            <div style="font-size:9px;color:var(--dim);margin-top:4px;line-height:1.4;">Jobs without listed salary are excluded when a range is set.</div>
+          </div>
+          <div class="pg"><div class="pl">results_per_source <span class="po">optional</span></div>
+            <select class="ps" id="rps"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select>
+          </div>
+          <div class="pg"><div class="pl">dedupe <span class="po">optional</span></div>
+            <select class="ps" id="dedupe"><option value="true" selected>true</option><option value="false">false</option></select>
+          </div>
+        </div>
+
+        <div id="p-single" style="display:none">
+          <div class="pg"><div class="pl">q <span class="pr">required</span></div><input class="pi" id="sq" value="software engineer"></div>
+          <div class="pg"><div class="pl">location <span class="po">optional</span></div><input class="pi" id="sloc" value="Remote"></div>
+          <div class="pg"><div class="pl">limit <span class="po">optional</span></div>
+            <select class="ps" id="slim"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select>
+          </div>
+          <div class="pg"><div class="pl">remote <span class="po">optional</span></div>
+            <select class="ps" id="sremote"><option value="">Any</option><option value="true">Remote only</option></select>
+          </div>
+          <div class="pg">
+            <div class="pl">salary range (USD/year) <span class="po">optional</span></div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input class="pi" id="ssalary_min" type="number" min="0" step="1000" placeholder="min" style="flex:1;">
+              <span style="font-size:10px;color:var(--dim);">–</span>
+              <input class="pi" id="ssalary_max" type="number" min="0" step="1000" placeholder="max" style="flex:1;">
+            </div>
+            <div style="font-size:9px;color:var(--dim);margin-top:4px;line-height:1.4;">Jobs without listed salary are excluded when a range is set.</div>
+          </div>
+        </div>
+
+        <div id="p-meta" style="display:none">
+          <p style="font-size:11px;color:var(--dim);line-height:1.6;">No parameters required for this endpoint.<br>Click Send Request to call it.</p>
+        </div>
+      </div>
+
+      <div class="resp-panel">
+        <div class="resp-tabs">
+          <div class="rtab active" onclick="switchTab('preview')">Preview <span class="tab-count" id="tc-cards">—</span></div>
+          <div class="rtab" onclick="switchTab('response')">JSON <span class="tab-count" id="tc-resp">—</span></div>
+          <div class="rtab" onclick="switchTab('code')">Code</div>
+          <div class="rtab" onclick="switchTab('schema')">Schema</div>
+        </div>
+        <div class="resp-body" id="resp-body">
+          <div class="empty">
+            <div class="empty-icon">⚡</div>
+            <div class="empty-title">Job Search API ready</div>
+            <div class="empty-sub">This is a live scraper aggregating 7 job boards. Each provider runs independently — if one is blocked, the others still return results. Click <b>Send Request</b> to start.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = location.origin;
+document.getElementById('ep-host').textContent = BASE;
+
+const SRC_COLORS = {linkedin:'#0A66C2',indeed:'#2164F3',glassdoor:'#0CAA41',dice:'#EB3B3B',monster:'#6836F5',simplyhired:'#FF6600',ziprecruiter:'#4B9D4B'};
+const SRC_LABELS = {linkedin:'LinkedIn',indeed:'Indeed',glassdoor:'Glassdoor',dice:'Dice',monster:'Monster',simplyhired:'SimplyHired',ziprecruiter:'ZipRecruiter'};
+const SINGLE_EPS = ['linkedin','indeed','glassdoor','dice','monster','simplyhired','ziprecruiter'];
+const META_EPS   = ['sources','schema','health'];
+const PATH_MAP   = {
+  search:'/v1/search', sources:'/v1/sources', schema:'/v1/schema', health:'/health',
+  linkedin:'/v1/search/linkedin', indeed:'/v1/search/indeed', glassdoor:'/v1/search/glassdoor',
+  dice:'/v1/search/dice', monster:'/v1/search/monster', simplyhired:'/v1/search/simplyhired', ziprecruiter:'/v1/search/ziprecruiter'
+};
+
+let currentEp = 'search', currentTab = 'preview', lastResponse = null, lastJobCount = 0;
+
+function switchEp(el, ep) {
+  document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  currentEp = ep;
+  document.getElementById('ep-path').textContent = PATH_MAP[ep];
+  document.getElementById('p-search').style.display = ep === 'search' ? '' : 'none';
+  document.getElementById('p-single').style.display = SINGLE_EPS.indexOf(ep) >= 0 ? '' : 'none';
+  document.getElementById('p-meta').style.display   = META_EPS.indexOf(ep) >= 0 ? '' : 'none';
+  lastResponse = null; lastJobCount = 0;
+  document.getElementById('tc-resp').textContent = '—';
+  document.getElementById('tc-cards').textContent = '—';
+  showEmpty('Set parameters, click Send Request');
+}
+
+function showEmpty(msg) {
+  document.getElementById('resp-body').innerHTML = '<div class="empty"><div class="empty-icon">⚡</div><div class="empty-title">' + msg + '</div></div>';
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  const tabs = ['preview','response','code','schema'];
+  document.querySelectorAll('.rtab').forEach((t,i) => t.classList.toggle('active', tabs[i] === tab));
+  if (tab === 'schema') return renderSchema();
+  if (tab === 'code')   return renderCode();
+  if (!lastResponse)    return showEmpty('Click Send Request first');
+  if (tab === 'response') renderJSON(lastResponse);
+  if (tab === 'preview')  renderPreview(lastResponse);
+}
+
+function buildUrl() {
+  const isSingle = SINGLE_EPS.indexOf(currentEp) >= 0;
+  const path = PATH_MAP[currentEp];
+  const params = {};
+  if (currentEp === 'search') {
+    const sources = [];
+    document.querySelectorAll('.src-cb input:checked').forEach(i => sources.push(i.value));
+    params.q = document.getElementById('q').value;
+    params.location = document.getElementById('location').value;
+    params.remote = document.getElementById('remote_filter').value;
+    params.sources = sources.join(',');
+    params.results_per_source = document.getElementById('rps').value;
+    params.dedupe = document.getElementById('dedupe').value;
+    const sal = getSalaryRange();
+    if (sal.min) params.salary_min = sal.min;
+    if (sal.max) params.salary_max = sal.max;
+  } else if (isSingle) {
+    params.q = document.getElementById('sq').value;
+    params.location = document.getElementById('sloc').value;
+    params.limit = document.getElementById('slim').value;
+    params.remote = document.getElementById('sremote').value;
+    const smin = document.getElementById('ssalary_min').value;
+    const smax = document.getElementById('ssalary_max').value;
+    if (smin) params.salary_min = smin;
+    if (smax) params.salary_max = smax;
+  }
+  const qs = Object.keys(params).filter(k => params[k]).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+  return BASE + path + (qs ? '?' + qs : '');
+}
+
+function doRun() {
+  const apiKey = document.getElementById('apikey').value.trim();
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = '⏳ Sending...';
+  document.getElementById('resp-body').innerHTML = '<div class="loading"><div class="dots"><div class="d"></div><div class="d"></div><div class="d"></div></div><div class="loading-msg">Scraping job boards — this can take 5–15 seconds…</div></div>';
+
+  const url = buildUrl();
+  const headers = {};
+  if (apiKey) headers['X-API-Key'] = apiKey;
+
+  fetch(url, { headers })
+    .then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d })))
+    .then(result => {
+      btn.disabled = false; btn.textContent = '▶ Send Request';
+      if (!result.ok) {
+        document.getElementById('resp-body').innerHTML = '<div class="err-box"><div class="err-title">⚠ ' + result.status + ' ' + (result.data.error || 'Error') + '</div><div class="err-msg">' + (result.data.message || 'Unknown error') + '</div></div>';
+        return;
+      }
+      lastResponse = result.data;
+      lastJobCount = (result.data.jobs || []).length;
+      document.getElementById('tc-resp').textContent = JSON.stringify(result.data).length + ' B';
+      document.getElementById('tc-cards').textContent = lastJobCount > 0 ? String(lastJobCount) : '—';
+      (currentTab === 'response' ? renderJSON : renderPreview)(result.data);
+    })
+    .catch(e => {
+      btn.disabled = false; btn.textContent = '▶ Send Request';
+      document.getElementById('resp-body').innerHTML = '<div class="err-box"><div class="err-title">⚠ Cannot reach server</div><div class="err-msg">' + e.message + '</div><div class="err-hint">Make sure the server is running: <code>node server.js</code></div></div>';
+    });
+}
+
+function renderJSON(data) {
+  const bytes = JSON.stringify(data).length;
+  const ms = data.response_time_ms || '—';
+  document.getElementById('resp-body').innerHTML =
+    '<div class="status-row"><span class="sp sp-200">200 OK</span><span class="resp-meta">' + ((data.total_results != null ? data.total_results + ' results · ' : '')) + ms + 'ms · ' + bytes + ' bytes</span></div>'
+    + '<pre class="json">' + hlJSON(JSON.stringify(data, null, 2)) + '</pre>';
+}
+
+function hlJSON(s) {
+  return s.replace(/("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+    if (/^"/.test(m)) return /:$/.test(m) ? '<span class="jk">'+m+'</span>' : '<span class="js">'+m+'</span>';
+    if (/true|false/.test(m)) return '<span class="jb">'+m+'</span>';
+    if (/null/.test(m))       return '<span class="jnull">'+m+'</span>';
+    return '<span class="jn">'+m+'</span>';
+  });
+}
+
+function salFmt(min, max, period) {
+  if (min == null && max == null) return '';
+  const suf = period === 'HOUR' ? '/hr' : period === 'MONTH' ? '/mo' : '';
+  const fmt = n => n == null ? '' : n >= 1000 ? '$' + Math.round(n/1000) + 'k' : '$' + n;
+  return min != null && max != null ? fmt(min) + '–' + fmt(max) + suf
+    : fmt(min || max) + suf;
+}
+
+function renderPreview(data) {
+  if (data.sources && !data.jobs) return renderSourcesList(data);
+  if (data.job_object) return renderJSON(data);
+
+  const jobs = data.jobs || [];
+  const sourceStatus = data.source_status || (data.source ? [{ source: data.source, label: data.label, status: data.status, job_count: data.job_count, response_time_ms: data.response_time_ms, error: data.error }] : []);
+
+  let salTotal = 0, salCount = 0, remoteCount = 0;
+  jobs.forEach(j => {
+    if (j.salary_min) { salTotal += (j.salary_min + (j.salary_max || j.salary_min)) / 2; salCount++; }
+    if (j.remote) remoteCount++;
+  });
+  const avgSal = salCount ? Math.round(salTotal / salCount / 1000) : null;
+
+  let html = '<div class="stats-row">'
+    + '<div class="stat"><div class="stat-n" style="color:var(--blue)">' + jobs.length + '</div><div class="stat-l">jobs</div></div>'
+    + '<div class="stat"><div class="stat-n" style="color:var(--purple)">' + (data.sources_queried ? data.sources_queried.length : sourceStatus.length || 1) + '</div><div class="stat-l">sources</div></div>'
+    + '<div class="stat"><div class="stat-n" style="color:var(--green)">' + (avgSal ? '$' + avgSal + 'k' : '—') + '</div><div class="stat-l">avg salary</div></div>'
+    + '<div class="stat"><div class="stat-n" style="color:var(--amber)">' + remoteCount + '</div><div class="stat-l">remote</div></div>'
+    + '</div>';
+
+  if (sourceStatus.length) {
+    html += '<div class="src-status-row">';
+    sourceStatus.forEach(s => {
+      const c = SRC_COLORS[s.source] || '#888';
+      const cls = s.status === 'ok' && s.job_count ? 'ok' : s.status === 'error' ? 'err' : 'empty';
+      const label = SRC_LABELS[s.source] || s.source;
+      const detail = s.status === 'error' ? ' (' + (s.error || 'failed') + ')' : ' · ' + s.job_count + ' · ' + s.response_time_ms + 'ms' + (s.cached ? ' · cached' : '');
+      html += '<div class="src-pill ' + cls + '"><span class="dot" style="background:' + c + '"></span>' + label + detail + '</div>';
+    });
+    html += '</div>';
+  }
+
+  if (!jobs.length) {
+    html += '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No jobs returned</div><div class="empty-sub">Either no providers matched the query, or all selected sources were blocked/rate-limited. Check the source pills above to see which ones failed.</div></div>';
+    document.getElementById('resp-body').innerHTML = html;
+    return;
+  }
+
+  html += '<div class="cards">';
+  jobs.forEach(j => {
+    const c = SRC_COLORS[j.source] || '#888';
+    const l = SRC_LABELS[j.source] || j.source;
+    const titleHtml = j.apply_url ? '<a href="' + j.apply_url + '" target="_blank" rel="noopener">' + esc(j.title) + '</a>' : esc(j.title);
+    html += '<div class="card">'
+      + '<div class="card-top"><div><div class="card-title">' + titleHtml + '</div><div class="card-company">' + esc(j.company) + '</div></div>'
+      + '<span class="src-badge" style="background:' + c + '22;color:' + c + ';border:1px solid ' + c + '44">' + l + '</span></div>'
+      + '<div class="tags">'
+      + (j.location ? '<span class="tag">📍 ' + esc(j.location) + '</span>' : '')
+      + (j.salary_min || j.salary_max ? '<span class="tag">💰 ' + salFmt(j.salary_min, j.salary_max, j.salary_period) + '</span>' : '')
+      + (j.employment_type ? '<span class="tag">' + j.employment_type.replace('_',' ') + '</span>' : '')
+      + (j.experience_level ? '<span class="tag">' + j.experience_level + '</span>' : '')
+      + (j.remote ? '<span class="tag tag-green">Remote</span>' : '')
+      + (j.easy_apply ? '<span class="tag tag-blue">Easy Apply</span>' : '')
+      + (j.sponsored ? '<span class="tag tag-amber">Sponsored</span>' : '')
+      + (j.company_rating ? '<span class="tag">⭐ ' + j.company_rating + '</span>' : '')
+      + '</div>'
+      + (j.description_snippet ? '<div class="snippet">' + esc(j.description_snippet) + '</div>' : '')
+      + '</div>';
+  });
+  html += '</div>';
+  document.getElementById('resp-body').innerHTML = html;
+}
+
+function renderSourcesList(data) {
+  let html = '<div class="status-row"><span class="sp sp-200">' + data.count + ' sources</span></div>';
+  html += '<div class="cards">';
+  (data.sources || []).forEach(s => {
+    const c = SRC_COLORS[s.id] || '#888';
+    html += '<div class="card"><div class="card-top"><div><div class="card-title" style="color:' + c + '">' + s.label + '</div><div class="card-company">' + s.homepage + '</div></div></div></div>';
+  });
+  html += '</div>';
+  document.getElementById('resp-body').innerHTML = html;
+}
+
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderCode() {
+  const url = buildUrl();
+  const apiKey = document.getElementById('apikey').value.trim() || '<API_KEY>';
+  const headerLine = apiKey === '<API_KEY>' ? '# only needed if server enforces auth (API_KEY env var set)' : '';
+  document.getElementById('resp-body').innerHTML =
+    '<div class="code-section"><h4>cURL</h4><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>'
+    + 'curl "' + url + '"' + (apiKey !== '<API_KEY>' ? ' \\\n  -H "X-API-Key: ' + apiKey + '"' : '')
+    + '</div></div>'
+    + '<div class="code-section"><h4>JavaScript / fetch</h4><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>'
+    + 'const res = await fetch("' + url + '"' + (apiKey !== '<API_KEY>' ? ', {\n  headers: { "X-API-Key": "' + apiKey + '" }\n}' : '') + ');\nconst data = await res.json();\nconsole.log(data.jobs);'
+    + '</div></div>'
+    + '<div class="code-section"><h4>Python / requests</h4><div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>'
+    + 'import requests\n\nres = requests.get(\n    "' + url + '"' + (apiKey !== '<API_KEY>' ? ',\n    headers={"X-API-Key": "' + apiKey + '"}' : '') + '\n)\nfor job in res.json()["jobs"]:\n    print(job["title"], "@", job["company"])'
+    + '</div></div>';
+}
+
+function renderSchema() {
+  const fields = [
+    ['id','string','Stable hashed ID (jb_<src>_<hash>)'],
+    ['source','enum','linkedin | indeed | glassdoor | dice | monster | simplyhired | ziprecruiter'],
+    ['source_id','string','Native ID from the source board (nullable)'],
+    ['title','string','Job title'],
+    ['company','string','Employer name'],
+    ['location','string','City, State / Country / Remote'],
+    ['employment_type','enum','full_time | part_time | contract | internship | temporary'],
+    ['experience_level','enum','entry | mid | senior | executive (inferred from title)'],
+    ['salary_min','number','Salary lower bound, in salary_currency (nullable)'],
+    ['salary_max','number','Salary upper bound (nullable)'],
+    ['salary_currency','string','USD/EUR/GBP/CAD (default USD)'],
+    ['salary_period','enum','HOUR | WEEK | MONTH | YEAR (nullable)'],
+    ['posted_date','string','ISO 8601 (nullable)'],
+    ['apply_url','string','Direct application URL'],
+    ['description_snippet','string','1–2 sentence preview (nullable)'],
+    ['skills','array','Inferred skills (often empty)'],
+    ['remote','boolean','Fully remote eligible'],
+    ['easy_apply','boolean','One-click application available'],
+    ['company_rating','number','Employer rating (nullable, Glassdoor primarily)'],
+    ['company_logo','string','Logo URL (nullable)'],
+    ['sponsored','boolean','Promoted listing'],
+  ];
+  const params = [
+    ['q','string','required','Search keywords or job title'],
+    ['location','string','optional','City, State, country, or remote'],
+    ['sources','string','optional','Comma-separated list (default all 7)'],
+    ['remote','boolean','optional','true = remote-only'],
+    ['salary_min','number','optional','Minimum annual USD. Hourly rates auto-annualize. Jobs w/o salary are dropped when set.'],
+    ['salary_max','number','optional','Maximum annual USD. Range-overlap semantics — kept if job range intersects.'],
+    ['results_per_source','integer','optional','Default 10, max 50'],
+    ['dedupe','boolean','optional','true (default) collapses duplicates across sources'],
+  ];
+  const fRows = fields.map(r => '<div class="schema-row"><span class="sn">'+r[0]+'</span><span class="st">'+r[1]+'</span><span class="sd">'+r[2]+'</span></div>').join('');
+  const pRows = params.map(r => '<div class="schema-row"><span class="sn">'+r[0]+'</span><span class="st">'+r[1]+'</span><span class="sd"><span style="color:'+(r[2]==='required'?'var(--red)':'var(--dim)')+'">['+r[2]+']</span> '+r[3]+'</span></div>').join('');
+  document.getElementById('resp-body').innerHTML =
+    '<div class="schema-section"><h4>Job object fields</h4>' + fRows + '</div>'
+    + '<div class="schema-section"><h4>Query parameters — /v1/search</h4>' + pRows + '</div>';
+}
+
+function copyUrl() {
+  navigator.clipboard.writeText(buildUrl()).then(() => {
+    const btn = document.getElementById('copy-url-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '⎘ Copy URL', 1500);
+  });
+}
+
+function copyCode(btn) {
+  const code = btn.nextSibling.textContent || btn.parentElement.innerText.replace('Copy','').trim();
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+function applySalaryPreset() {
+  const v = document.getElementById('salary_preset').value;
+  const custom = document.getElementById('salary_custom');
+  const minEl = document.getElementById('salary_min');
+  const maxEl = document.getElementById('salary_max');
+  if (v === '') {
+    custom.style.display = 'none';
+    minEl.value = ''; maxEl.value = '';
+  } else if (v === 'custom') {
+    custom.style.display = 'flex';
+  } else {
+    custom.style.display = 'none';
+    const [mn, mx] = v.split(',');
+    minEl.value = mn || '';
+    maxEl.value = mx || '';
+  }
+  if (currentTab === 'code') renderCode();
+}
+
+function getSalaryRange() {
+  return {
+    min: document.getElementById('salary_min').value,
+    max: document.getElementById('salary_max').value,
+  };
+}
+
+['q','location','remote_filter','rps','dedupe','salary_min','salary_max','sq','sloc','slim','sremote','ssalary_min','ssalary_max'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { if (currentTab === 'code') renderCode(); });
+});
+document.querySelectorAll('.src-cb input').forEach(i => i.addEventListener('change', () => { if (currentTab === 'code') renderCode(); }));
+</script>
+</body>
+</html>
